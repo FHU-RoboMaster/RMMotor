@@ -99,13 +99,13 @@ Configuration parameters (`Param`):
 
 ## 4. 配置示例 / Configuration Example
 
-`xrobot instance add QDU-Robomaster/RMMotor` 写入的实例，`can_bus` 填写为 BSP 中注册的 CAN 名称，`model` 与 `feedback_id` 按电机填写：
+`xrobot instance add FHU-RoboMaster/RMMotor` 写入的实例，`can_bus` 填写为 BSP 中注册的 CAN 名称，`model` 与 `feedback_id` 按电机填写：
 
-An instance written by `xrobot instance add QDU-Robomaster/RMMotor`, with `can_bus` set to a CAN name registered by the BSP, and `model` and `feedback_id` set according to the motor:
+An instance written by `xrobot instance add FHU-RoboMaster/RMMotor`, with `can_bus` set to a CAN name registered by the BSP, and `model` and `feedback_id` set according to the motor:
 
 ```yaml
 modules:
-  - module: QDU-Robomaster/RMMotor
+  - module: FHU-RoboMaster/RMMotor
     id: motor_pit
     args:
       - can_bus: can1
@@ -119,14 +119,14 @@ modules:
 
 依赖：
 
-- `QDU-Robomaster/Motor`：本模块实现的电机接口。
+- `FHU-RoboMaster/Motor`：本模块实现的电机接口。
 - LibXR。
 
 硬件：M2006、M3508 或 GM6020 电机，经 `LibXR::CAN` 连接，CAN 对象通过 `XR_REGISTER` 注册。
 
 Dependencies:
 
-- `QDU-Robomaster/Motor`: the motor interface implemented by this Module.
+- `FHU-RoboMaster/Motor`: the motor interface implemented by this Module.
 - LibXR.
 
 Hardware: M2006, M3508 or GM6020 motors connected through `LibXR::CAN`, with the CAN object registered with `XR_REGISTER`.

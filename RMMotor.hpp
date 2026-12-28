@@ -4,7 +4,7 @@
 /* === MODULE MANIFEST V2 ===
 module_description: RoboMaster 电机驱动模块（M2006 / M3508 / GM6020）：CAN 收发、反馈解码与 Motor 接口 / RoboMaster motor driver Module (M2006 / M3508 / GM6020) with CAN transfer, feedback decoding and the Motor interface
 depends:
-- id: QDU-Robomaster/Motor
+- id: FHU-RoboMaster/Motor
   ref: same-or-dev
 === END MANIFEST === */
 // clang-format on
