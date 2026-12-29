@@ -261,23 +261,23 @@ class RMMotor : public Motor
    * @brief 解码最新的反馈帧并更新反馈。
    *        Decode the latest feedback frame and update the feedback.
    *
-   * @return 本次收到反馈或连续无反馈次数未超过 255 时为 `ErrorCode::OK`，否则为
-   *         `ErrorCode::NO_RESPONSE`。
-   *         `ErrorCode::OK` when feedback was received or the count of consecutive calls
-   *         without feedback has not exceeded 255, otherwise `ErrorCode::NO_RESPONSE`.
+   * @return 帧长异常或连续超过 255 次无新帧时返回 NO_RESPONSE，直到收到有效帧。
+   *         Returns NO_RESPONSE after a malformed frame or more than 255 missed
+   *         updates until a valid frame arrives. Otherwise returns OK.
    */
   LibXR::ErrorCode Update() override
   {
-    LibXR::CAN::ClassicPack pack;
-    bool get_feedback = false;
-    if (feedback_frame_.LoadLatest(pack))
+    TimedPack timed;
+    if (feedback_frame_.LoadLatest(timed))
     {
-      Decode(pack);
-      get_feedback = true;
-    }
-
-    if (get_feedback)
-    {
+      if (timed.pack.dlc != 8U)
+      {
+        feedback_.rx_us = 0;
+        no_response_count_ = NO_RESPONSE_THRESHOLD + 1U;
+        return LibXR::ErrorCode::NO_RESPONSE;
+      }
+      Decode(timed.pack);
+      feedback_.rx_us = timed.rx_us;
       no_response_count_ = 0U;
       return LibXR::ErrorCode::OK;
     }
@@ -339,6 +339,12 @@ class RMMotor : public Motor
  private:
   static constexpr uint16_t NO_RESPONSE_THRESHOLD = 255U;
 
+  struct TimedPack
+  {
+    LibXR::CAN::ClassicPack pack{};
+    uint64_t rx_us{};
+  };
+
   uint8_t index_{};  ///< 控制组索引，对应不同控制 ID Control group index
   uint8_t num_{};    ///< 在 8 字节控制帧中的槽位编号 Slot number in the control frame
 
@@ -351,8 +357,7 @@ class RMMotor : public Motor
 
   LibXR::CAN* can_;        ///< 所在 CAN 总线 CAN bus of the motor
   BusState* bus_state_{};  ///< 所在总线的共享状态 Shared state of the bus
-  LibXR::LatestSnapshot<LibXR::CAN::ClassicPack> feedback_frame_{
-      LibXR::CAN::ClassicPack{}};  ///< 最新的反馈帧 Latest feedback frame
+  LibXR::LatestSnapshot<TimedPack> feedback_frame_{TimedPack{}};
 
   static inline LibXR::Mutex bus_state_registry_mutex_{};  ///< 注册表互斥锁 Registry lock
   static inline BusState* bus_state_registry_head_{};      ///< 注册表头 Registry head
@@ -395,14 +400,13 @@ class RMMotor : public Motor
    * @param pack 接收到的 CAN 帧。
    *             Received CAN frame.
    *
-   * @details 保存最新的反馈帧，覆盖尚未取走的旧帧。
-   *          Stores the latest feedback frame, replacing an older frame that has not
-   *          been taken.
+   * @details 帧和接收时间一起发布，避免解码时混用两帧的数据。
+   *          Publish the frame and its reception time in the same snapshot.
    */
   static void RxCallback(bool in_isr, RMMotor* self, const LibXR::CAN::ClassicPack& pack)
   {
     UNUSED(in_isr);
-    self->feedback_frame_.Store(pack);
+    self->feedback_frame_.Store(TimedPack{pack, LibXR::Timebase::GetMicroseconds()});
   }
 
   /**
